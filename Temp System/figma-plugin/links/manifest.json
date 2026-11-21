@@ -1,0 +1,9 @@
+{
+  "name": "CoMax prototype links",
+  "id": "comax-prototype-links",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}
