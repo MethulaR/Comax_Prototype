@@ -31,7 +31,7 @@ export function DigitalId() {
   return (
     <>
       <PageHeader eyebrow="Show this at check in" title="Digital ID">
-        Organizers and your coordinator scan it at every session and round day. Turn your screen brightness up.
+        Organizers scan it at every session and round day. Turn your screen brightness up.
       </PageHeader>
       <div className="id-layout">
         <div className="pass-stage" style={{ perspective: 1200 }}>

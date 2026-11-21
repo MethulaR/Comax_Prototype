@@ -310,8 +310,9 @@ export function createMockSource(): DataSource {
           { personId: o.id, name: `${o.firstName} ${o.lastName}`, role: 'organizer', title: 'Organizer', detail: 'Runs the event committee' },
           { personId: chief.id, name: `${chief.firstName} ${chief.lastName}`, role: 'judge', title: 'Chief judge', detail: chief.expertise },
           { personId: judge.id, name: `${judge.firstName} ${judge.lastName}`, role: 'judge', title: 'Judge', detail: judge.expertise },
-          { personId: coord.id, name: `${coord.firstName} ${coord.lastName}`, role: 'coordinator', title: 'Coordinator', detail: inst(coord.institutionId) },
           { personId: part.id, name: `${part.firstName} ${part.lastName}`, role: 'participant', title: 'Participant', detail: team ? `${team.name}, ${inst(part.institutionId)}` : inst(part.institutionId) },
+          // The teacher in charge signs in with the school account, into the Participant portal.
+          { personId: coord.id, name: inst(coord.institutionId), role: 'coordinator', title: 'School account', detail: 'Teacher in charge. Teams, consent and member changes' },
         ]
       },
       async signInDemo(personId) {

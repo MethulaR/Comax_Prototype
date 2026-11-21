@@ -33,7 +33,7 @@ const ACTIONS: Partial<Record<Role, { label: string; to: string; icon: LucideIco
   ],
 }
 
-const TEAM_ROUTE: Partial<Record<Role, string>> = { organizer: '/o/teams?team=', coordinator: '/c/teams?team=' }
+const TEAM_ROUTE: Partial<Record<Role, string>> = { organizer: '/o/teams?team=', coordinator: '/p/school?team=' }
 
 export function CommandPalette({ open, onClose, items, role }: { open: boolean; onClose: () => void; items: NavItem[]; role: Role }) {
   const [q, setQ] = useState('')

@@ -56,6 +56,7 @@ export function useAuth() {
 export const HOME: Record<Role, string> = {
   organizer: '/o',
   judge: '/j',
-  coordinator: '/c',
+  // The school account (teacher in charge) uses the Participant portal.
+  coordinator: '/p/school',
   participant: '/p',
 }

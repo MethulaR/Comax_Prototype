@@ -4,17 +4,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Navigate, useLocation, useNavigate, useOutlet } from 'react-router-dom'
 import { HOME, useAuth } from '../auth/AuthProvider'
 import { useCompetition } from '../auth/CompetitionProvider'
-import type { Judge, Role } from '../domain/types'
+import type { Judge } from '../domain/types'
 import { cx } from '../lib/cx'
 import { fullName } from '../lib/format'
 import { Avatar, Badge, Empty, Wordmark } from '../ui/bits'
 import { Glass } from '../ui/Glass'
 import { page, spring } from '../ui/motion'
 import { CommandPalette } from './CommandPalette'
-import { NAV, ROLE_LABEL, type NavItem } from './nav'
+import { NAV, PORTAL, ROLE_LABEL, type NavItem, type Portal } from './nav'
 import { useTheme } from './theme'
 
-export function AppShell({ role }: { role: Role }) {
+export function AppShell({ role }: { role: Portal }) {
   const { status, session, signOut } = useAuth()
   const { d, competitions, competitionId, select, ready } = useCompetition()
   const location = useLocation()
@@ -40,7 +40,12 @@ export function AppShell({ role }: { role: Role }) {
   }, [location.pathname])
 
   const isChief = session?.person.role === 'judge' && (session.person as Judge).isChief
-  const items = useMemo(() => NAV[role].filter((i) => !i.chiefOnly || isChief), [role, isChief])
+  // The school account (teacher in charge) shares the Participant portal but sees My school instead of a student's pages.
+  const isSchool = session?.person.role === 'coordinator'
+  const items = useMemo(
+    () => NAV[role].filter((i) => (!i.chiefOnly || isChief) && (!i.studentOnly || !isSchool) && (!i.schoolOnly || isSchool)),
+    [role, isChief, isSchool],
+  )
 
   const counts = useMemo(() => {
     if (!d || !session) return {} as Record<string, number>
@@ -56,7 +61,7 @@ export function AppShell({ role }: { role: Role }) {
 
   if (status === 'loading') return <div className="boot" />
   if (status === 'signedOut' || !session) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  if (session.person.role !== role) return <Navigate to={HOME[session.person.role]} replace />
+  if (PORTAL[session.person.role] !== role) return <Navigate to={HOME[session.person.role]} replace />
 
   const comp = competitions.find((c) => c.id === competitionId)
   const tabs = items.filter((i) => i.tab).slice(0, 5)
@@ -114,7 +119,7 @@ export function AppShell({ role }: { role: Role }) {
             <Avatar person={session.person} size={34} />
             <div className="me-text">
               <strong>{fullName(session.person)}</strong>
-              <small>{isChief ? 'Chief judge' : ROLE_LABEL[role].replace(' portal', '')}</small>
+              <small>{isChief ? 'Chief judge' : isSchool ? 'School account' : ROLE_LABEL[role].replace(' portal', '')}</small>
             </div>
             <button className="btn btn--ghost btn--icon btn--sm" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'} title="Theme">
               {theme === 'dark' ? <Sun /> : <Moon />}
@@ -188,7 +193,7 @@ export function AppShell({ role }: { role: Role }) {
         </LayoutGroup>
       </Glass>
 
-      <CommandPalette open={palette} onClose={() => setPalette(false)} items={items} role={role} />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} items={items} role={session.person.role} />
     </div>
   )
 }

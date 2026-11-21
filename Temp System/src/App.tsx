@@ -4,9 +4,6 @@ import { AuthProvider, HOME, useAuth } from './auth/AuthProvider'
 import { CompetitionProvider } from './auth/CompetitionProvider'
 import { Login } from './pages/Login'
 import { NotFound } from './pages/NotFound'
-import { CoordinatorOverview } from './portals/coordinator/Overview'
-import { CoordinatorTeams } from './portals/coordinator/Teams'
-import { CheckIn } from './portals/coordinator/CheckIn'
 import { JudgeCorrections } from './portals/judge/Corrections'
 import { Evaluate } from './portals/judge/Evaluate'
 import { JudgeQueue } from './portals/judge/Queue'
@@ -23,6 +20,7 @@ import { Teams } from './portals/organizer/Teams'
 import { CodingRound } from './portals/participant/CodingRound'
 import { DigitalId } from './portals/participant/DigitalId'
 import { ParticipantHome } from './portals/participant/Home'
+import { MySchool } from './portals/participant/MySchool'
 import { Rounds } from './portals/participant/Rounds'
 import { EventPage } from './portals/public/EventPage'
 import { SharedResults } from './portals/shared/SharedResults'
@@ -35,6 +33,18 @@ function Landing() {
   const { status, session } = useAuth()
   if (status === 'loading') return null
   return <Navigate to={session ? HOME[session.person.role] : '/login'} replace />
+}
+
+/** A student's own pages. The school account goes to My school instead. */
+function StudentOnly({ children }: { children: React.ReactNode }) {
+  const { session } = useAuth()
+  return session?.person.role === 'coordinator' ? <Navigate to="/p/school" replace /> : <>{children}</>
+}
+
+/** My school is only for the school account (the teacher in charge). */
+function SchoolOnly({ children }: { children: React.ReactNode }) {
+  const { session } = useAuth()
+  return session?.person.role === 'coordinator' ? <>{children}</> : <Navigate to="/p" replace />
 }
 
 export function App() {
@@ -70,19 +80,12 @@ export function App() {
                   <Route path="similarity" element={<Similarity />} />
                 </Route>
 
-                <Route path="/c" element={<AppShell role="coordinator" />}>
-                  <Route index element={<CoordinatorOverview />} />
-                  <Route path="teams" element={<CoordinatorTeams />} />
-                  <Route path="attendance" element={<CheckIn />} />
-                  <Route path="schedule" element={<Schedule />} />
-                  <Route path="results" element={<SharedResults />} />
-                </Route>
-
                 <Route path="/p" element={<AppShell role="participant" />}>
-                  <Route index element={<ParticipantHome />} />
-                  <Route path="rounds" element={<Rounds />} />
-                  <Route path="rounds/:stageId/code" element={<CodingRound />} />
-                  <Route path="id" element={<DigitalId />} />
+                  <Route index element={<StudentOnly><ParticipantHome /></StudentOnly>} />
+                  <Route path="rounds" element={<StudentOnly><Rounds /></StudentOnly>} />
+                  <Route path="rounds/:stageId/code" element={<StudentOnly><CodingRound /></StudentOnly>} />
+                  <Route path="id" element={<StudentOnly><DigitalId /></StudentOnly>} />
+                  <Route path="school" element={<SchoolOnly><MySchool /></SchoolOnly>} />
                   <Route path="schedule" element={<Schedule />} />
                   <Route path="results" element={<SharedResults />} />
                 </Route>

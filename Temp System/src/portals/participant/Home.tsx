@@ -19,7 +19,7 @@ export function ParticipantHome() {
   const p = me as Participant
   const team = myTeam(d, p.id)
   const { b } = d
-  if (!team) return <Empty icon={<ShieldAlert />} title="You are not in a team yet">Ask your coordinator to add you to a team.</Empty>
+  if (!team) return <Empty icon={<ShieldAlert />} title="You are not in a team yet">Ask your teacher in charge to add you to a team from the school account.</Empty>
   const members = d.members(team.id)
   const next = mySessions(d, team).find((x) => new Date(x.endsAt).getTime() > Date.now())
   const lead = b.memberships.find((m) => m.teamId === team.id && m.isLead)
@@ -35,7 +35,7 @@ export function ParticipantHome() {
       {!p.guardianConsent && (
         <motion.div variants={rise} style={{ marginBottom: 16 }}>
           <Callout tone="amber" icon={<ShieldAlert />}>
-            We still need consent from your parent or guardian. Your coordinator can send it in. You cannot take part in rounds without it.
+            We still need consent from your parent or guardian. Your teacher in charge records it from the school account. You cannot take part in rounds without it.
           </Callout>
         </motion.div>
       )}

@@ -1,4 +1,4 @@
-import { ArrowRight, Crown, GripVertical, Save, ShieldAlert, ShieldCheck, UserMinus, UserPlus } from 'lucide-react'
+import { ArrowRight, BadgeCheck, ChevronRight, Clock, Crown, GripVertical, Save, ShieldAlert, ShieldCheck, UserMinus, UserPlus, UserRoundCog, Users } from 'lucide-react'
 import { Reorder, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -6,30 +6,103 @@ import { data } from '../../data'
 import type { Derived } from '../../domain/derive'
 import type { Coordinator, ID, Participant, Team } from '../../domain/types'
 import { fmtDate, fullName, relTime } from '../../lib/format'
-import { Avatar, Badge, PageHeader, Section } from '../../ui/bits'
+import { Avatar, Badge, Bar, PageHeader, Section, TileIcon } from '../../ui/bits'
 import { Button } from '../../ui/Button'
 import { useIsland } from '../../ui/Island'
 import { spring } from '../../ui/motion'
 import { Sheet } from '../../ui/Sheet'
-import { CatChip } from '../shared/common'
+import { CatChip, StatTile } from '../shared/common'
 import { PageSkeleton, usePortal } from '../shared/usePortal'
 
-export function CoordinatorTeams() {
+/**
+ * My school: the school account's view inside the Participant portal.
+ * The teacher in charge signs in with the school account and manages the school's teams,
+ * guardian consent and member change requests here. Students never see this page.
+ */
+export function MySchool() {
   const { d, me } = usePortal()
   const [params, setParams] = useSearchParams()
   const [change, setChange] = useState<Team | null>(null)
   const [consentFor, setConsentFor] = useState<Participant | null>(null)
   if (!d) return <PageSkeleton />
-  const c = me as Coordinator
-  const teams = d.b.teams.filter((t) => t.institutionId === c.institutionId)
+  const school = me as Coordinator
+  const inst = d.inst(school.institutionId)
+  const teams = d.b.teams.filter((t) => t.institutionId === school.institutionId)
   const focus = params.get('team')
+  const people = teams.flatMap((t) => d.members(t.id))
+  const minors = people.filter((p) => p.isMinor)
+  const noConsent = minors.filter((p) => !p.guardianConsent)
+  const changes = d.b.memberChanges.filter((m) => m.status === 'pending' && teams.some((t) => t.id === m.teamId))
+
+  const show = (teamId: string) => {
+    setParams({ team: teamId })
+    document.getElementById(`team-${teamId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const consentTeam = teams.find((t) => d.members(t.id).some((p) => p.isMinor && !p.guardianConsent))
+  const todo = [
+    noConsent.length > 0 && consentTeam && { icon: <ShieldAlert />, color: 'var(--amber)', text: `${noConsent.length} participant${noConsent.length > 1 ? 's' : ''} need guardian consent`, sub: 'They cannot take part in rounds without it', team: consentTeam.id },
+    changes.length > 0 && { icon: <UserRoundCog />, color: 'var(--blue)', text: `${changes.length} member change${changes.length > 1 ? 's are' : ' is'} waiting for an organizer`, sub: `Sent ${relTime(changes[0].requestedAt)}`, team: changes[0].teamId },
+  ].filter(Boolean) as { icon: React.ReactNode; color: string; text: string; sub: string; team: string }[]
 
   return (
     <>
-      <PageHeader eyebrow={d.inst(c.institutionId)?.name} title="Teams">
-        Rank category preferences, and ask for a member change when someone has to drop out. Every change keeps the team history.
+      <PageHeader
+        eyebrow={`School account, ${inst?.name ?? ''}`}
+        title="My school"
+        actions={
+          inst?.status === 'verified' ? (
+            <Badge tone="green" icon={<BadgeCheck />}>
+              Verified institution
+            </Badge>
+          ) : (
+            <Badge tone="amber" icon={<Clock />}>
+              Waiting for verification
+            </Badge>
+          )
+        }
+      >
+        Keep your teams up to date, collect guardian consent, and ask for a member change when someone has to drop out. Every change keeps the team history.
       </PageHeader>
-      <div className="stack" style={{ gap: 16 }}>
+
+      <div className="grid stats-grid">
+        <StatTile label="Teams" value={teams.length} icon={<Users />} foot={teams.map((t) => t.name.replace(/^Team /, '')).join(', ')} />
+        <StatTile label="Participants" value={people.length} icon={<Users />} color="var(--blue)" foot={`${minors.length} under 18`} />
+        <StatTile
+          label="Guardian consent"
+          value={minors.length - noConsent.length}
+          suffix={<span className="faint">/ {minors.length}</span>}
+          icon={noConsent.length ? <ShieldAlert /> : <ShieldCheck />}
+          color={noConsent.length ? 'var(--amber)' : 'var(--green)'}
+          extra={<Bar value={minors.length - noConsent.length} max={Math.max(minors.length, 1)} color={noConsent.length ? 'var(--amber)' : 'var(--green)'} />}
+          foot={noConsent.length ? `${noConsent.length} still to collect` : 'Everyone is covered'}
+        />
+        <StatTile label="Member changes" value={changes.length} icon={<UserRoundCog />} color="var(--blue)" foot={changes.length ? 'Waiting for an organizer' : 'Nothing waiting'} />
+      </div>
+
+      {todo.length > 0 && (
+        <Section className="glass card" style={{ marginTop: 16 }}>
+          <div className="card-head">
+            <div>
+              <h3>To do</h3>
+              <p>Things that need you.</p>
+            </div>
+          </div>
+          <div className="list">
+            {todo.map((x) => (
+              <button key={x.text} className="list-row" onClick={() => show(x.team)} style={{ width: '100%', textAlign: 'left' }}>
+                <TileIcon color={x.color}>{x.icon}</TileIcon>
+                <div className="grow">
+                  <div className="title">{x.text}</div>
+                  <div className="sub">{x.sub}</div>
+                </div>
+                <ChevronRight size={16} className="faint" />
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <div className="stack" style={{ gap: 16, marginTop: 16 }}>
         {teams.map((t) => (
           <TeamCard key={t.id} d={d} team={t} focused={focus === t.id} onChange={() => setChange(t)} onFocus={() => setParams({ team: t.id })} onConsent={setConsentFor} />
         ))}
@@ -51,7 +124,7 @@ function TeamCard({ d, team, focused, onChange, onFocus, onConsent }: { d: Deriv
   const locked = !!team.allocatedCategoryId
 
   return (
-    <Section className="glass card" style={focused ? { boxShadow: 'var(--glass-shadow), 0 0 0 2px var(--accent-soft)' } : undefined} onClick={onFocus}>
+    <Section id={`team-${team.id}`} className="glass card" style={focused ? { boxShadow: 'var(--glass-shadow), 0 0 0 2px var(--accent-soft)' } : undefined} onClick={onFocus}>
       <div className="card-head">
         <div className="row">
           <Avatar name={team.name} size={44} />
@@ -226,7 +299,7 @@ function ChangeSheet({ d, team, onClose }: { d: Derived; team: Team | null; onCl
   )
 }
 
-/** Recording consent is a legal step, so it asks the coordinator to confirm they hold the signed form. */
+/** Recording consent is a legal step, so it asks the teacher in charge to confirm they hold the signed form. */
 function ConsentSheet({ person, onClose }: { person: Participant | null; onClose: () => void }) {
   const island = useIsland()
   const [checked, setChecked] = useState(false)

@@ -13,6 +13,7 @@ import {
   ListChecks,
   QrCode,
   ScanLine,
+  School,
   Settings2,
   Trophy,
   Users,
@@ -29,10 +30,25 @@ export interface NavItem {
   /** Shorter label for the phone tab bar. */
   short?: string
   chiefOnly?: boolean
+  /** Participant portal: only for student accounts. */
+  studentOnly?: boolean
+  /** Participant portal: only for the school account (the teacher in charge). */
+  schoolOnly?: boolean
   badge?: 'registrations' | 'corrections' | 'changes' | 'queue' | 'flags'
 }
 
-export const NAV: Record<Role, NavItem[]> = {
+/** Three portals. The school account uses the Participant portal, with a My school section. */
+export type Portal = 'organizer' | 'judge' | 'participant'
+
+/** Which portal each person signs into. */
+export const PORTAL: Record<Role, Portal> = {
+  organizer: 'organizer',
+  judge: 'judge',
+  participant: 'participant',
+  coordinator: 'participant',
+}
+
+export const NAV: Record<Portal, NavItem[]> = {
   organizer: [
     { to: '/o', label: 'Overview', icon: LayoutDashboard, tab: true },
     { to: '/o/registrations', label: 'Registrations', icon: Building2, badge: 'registrations', tab: true },
@@ -49,25 +65,18 @@ export const NAV: Record<Role, NavItem[]> = {
     { to: '/j/corrections', label: 'Corrections', icon: GitCompareArrows, tab: true },
     { to: '/j/similarity', label: 'Similarity flags', short: 'Similarity', icon: FlaskConical, chiefOnly: true, badge: 'flags', tab: true },
   ],
-  coordinator: [
-    { to: '/c', label: 'Overview', icon: House, tab: true },
-    { to: '/c/teams', label: 'Teams', icon: Users, badge: 'changes', tab: true },
-    { to: '/c/attendance', label: 'Check in', icon: ScanLine, tab: true },
-    { to: '/c/schedule', label: 'Schedule', icon: CalendarDays },
-    { to: '/c/results', label: 'Results', icon: Award, tab: true },
-  ],
   participant: [
-    { to: '/p', label: 'Home', icon: House, tab: true },
-    { to: '/p/rounds', label: 'Rounds', icon: CodeXml, tab: true },
-    { to: '/p/id', label: 'Digital ID', short: 'ID', icon: QrCode, tab: true },
+    { to: '/p', label: 'Home', icon: House, tab: true, studentOnly: true },
+    { to: '/p/rounds', label: 'Rounds', icon: CodeXml, tab: true, studentOnly: true },
+    { to: '/p/id', label: 'Digital ID', short: 'ID', icon: QrCode, tab: true, studentOnly: true },
+    { to: '/p/school', label: 'My school', short: 'School', icon: School, badge: 'changes', tab: true, schoolOnly: true },
     { to: '/p/schedule', label: 'Schedule', icon: CalendarDays },
     { to: '/p/results', label: 'Results', icon: Award, tab: true },
   ],
 }
 
-export const ROLE_LABEL: Record<Role, string> = {
+export const ROLE_LABEL: Record<Portal, string> = {
   organizer: 'Organizer portal',
   judge: 'Judges portal',
-  coordinator: 'Coordinator portal',
   participant: 'Participant portal',
 }
